@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jobs 聽力練習</title>
+<meta name="claude:search" content="An English listening game about jobs. Part 1: hear a job title and catch the matching picture on a drifting cloud beside a flying plane. Part 2: hear a sentence about what someone does and pick the job. Part 3: hear a work problem and pick who would face it. Wrong answers show keywords and a short explanation in Chinese. Students enter class, name and nickname, and the result screen shows them with the score and time for screenshots. Bright sky-blue look with illustrated job cards.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a bright sky-blue practice room; one stage per part, tabs on top, feedback panel under the stage. */
+:root{
+  --bg:#e8f4ff; --paper:#ffffff; --ink:#0d2f57; --muted:#52708f;
+  --sky:#8fd0ff; --sun:#ffb703; --ok:#15915f; --bad:#d6453a; --line:#c6dff5;
+  --display:"Fredoka","Nunito","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+  --body:"Nunito","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.5;min-height:100%}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+.wrap{max-width:980px;margin:0 auto;padding:16px}
+h1,h2,h3{font-family:var(--display);font-weight:600;margin:0;line-height:1.15;text-wrap:balance}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 14px}
+.top h1{font-size:clamp(26px,5vw,36px)}
+.top h1 small{display:block;font-family:var(--body);font-size:14px;font-weight:700;color:var(--muted);letter-spacing:.02em;margin-top:2px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tab{border:2px solid var(--line);background:var(--paper);border-radius:999px;padding:8px 16px;font-weight:800;font-size:15px;display:flex;align-items:center;gap:8px}
+.tab b{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--line);font-size:13px}
+.tab[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.tab[aria-selected="true"] b{background:var(--sun);color:var(--ink)}
+.tab .best{font-size:12px;font-weight:700;opacity:.75}
+</style>
+<header class="top">
+  <h1>Jobs 聽力練習<small>Unit 9 · Listening practice</small></h1>
+  <nav class="tabs" role="tablist" id="tabs"></nav>
+  <div id="me" class="me"></div>
+</header>
+
+<style>
+.panel{background:var(--paper);border-radius:22px;border:2px solid var(--line);padding:18px;box-shadow:0 6px 0 var(--line)}
+.start{display:grid;gap:14px;justify-items:start}
+.start h2{font-size:clamp(24px,4.4vw,32px)}
+.start p{margin:0;max-width:60ch}
+.start .en{font-weight:800;color:var(--muted)}
+.btn{border:0;border-radius:14px;padding:12px 22px;font-weight:800;font-size:18px;background:var(--sun);color:var(--ink);box-shadow:0 4px 0 #c98a00;transition:transform .1s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #c98a00}
+.btn.ghost{background:#eef6ff;box-shadow:0 4px 0 var(--line);border:0}
+.btn.ghost:active{box-shadow:0 1px 0 var(--line)}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.hud{display:flex;align-items:center;gap:14px;margin-bottom:12px;font-weight:800;font-size:15px}
+.bar{flex:1;height:10px;border-radius:99px;background:#dcecfb;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ok);border-radius:99px;transition:width .3s}
+.score{white-space:nowrap}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
+.controls .hint{color:var(--muted);font-weight:700;font-size:15px}
+.speak{display:flex;align-items:center;gap:10px}
+.speak svg{width:24px;height:24px}
+</style>
+<main id="app" class="panel" aria-live="polite"></main>
+
+<style>
+/* Part 1: sky stage */
+.stage{position:relative;height:460px;border-radius:18px;overflow:hidden;background:linear-gradient(#5db6f5 0%,#9ad8ff 55%,#d9f1ff 100%);isolation:isolate}
+.stage::before{content:"";position:absolute;inset:auto 0 0 0;height:90px;background:radial-gradient(120% 100% at 50% 100%,#fff8 0 40%,transparent 41%);z-index:0}
+.speedlines{position:absolute;inset:0;z-index:0;pointer-events:none}
+.speedlines i{position:absolute;height:3px;border-radius:3px;background:#fff9;animation:streak 3.2s linear infinite}
+@keyframes streak{from{transform:translateX(0)}to{transform:translateX(-140px)}}
+.plane{position:absolute;left:3%;top:178px;width:140px;z-index:3;pointer-events:none;animation:bob 3s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-12px) rotate(-2deg)}}
+.cloud{position:absolute;left:105%;width:clamp(132px,21vw,172px);aspect-ratio:1.45;border:0;background:none;padding:0;z-index:2;animation:drift var(--dur,26s) linear var(--delay,0s) infinite;filter:drop-shadow(0 6px 6px #2a73b533)}
+@keyframes drift{from{left:105%}to{left:-32%}}
+.cloud svg.shape{position:absolute;inset:0;width:100%;height:100%}
+.cloud .pic{z-index:1;position:absolute;left:50%;top:52%;width:62%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;overflow:hidden;border:3px solid #fff;box-shadow:inset 0 0 0 1px #0001}
+.cloud .pic svg{display:block;width:100%;height:100%}
+.cloud .lbl{z-index:2;position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);white-space:nowrap;background:var(--ink);color:#fff;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:800;opacity:0;transition:opacity .2s}
+.stage:not(.done) .cloud:hover{animation-play-state:paused;transform:scale(1.05)}
+.stage.done .cloud{animation-play-state:paused}
+.stage.done .cloud .lbl{opacity:1}
+.cloud.right .pic{border-color:var(--ok);box-shadow:0 0 0 4px #15915f66}
+.cloud.wrong{filter:grayscale(.7) drop-shadow(0 6px 6px #0003);animation-name:drift,shake}
+.cloud.wrong .pic{border-color:var(--bad)}
+@keyframes shake{25%{translate:-6px 0}75%{translate:6px 0}}
+.cloud.caught{transition:left .8s cubic-bezier(.5,0,.3,1),top .8s cubic-bezier(.5,0,.3,1),transform .8s,opacity .8s;transform:scale(.3);opacity:0}
+.sparkle{position:absolute;z-index:4;width:60px;height:60px;pointer-events:none;animation:pop .8s ease-out forwards}
+@keyframes pop{from{transform:scale(.2);opacity:1}to{transform:scale(1.6);opacity:0}}
+@media (prefers-reduced-motion:reduce){
+  .cloud{left:var(--sx,10%)}
+  .plane{animation:none}
+}
+@media (max-width:560px){.stage{height:440px}.plane{width:104px;top:190px}}
+</style>
+<style>
+/* Parts 2 and 3: listen-and-pick cards */
+.prompt{display:flex;flex-wrap:wrap;gap:12px;align-items:center;background:#f1f8ff;border:2px dashed var(--line);border-radius:18px;padding:14px;margin-bottom:14px}
+.prompt .big{width:68px;height:68px;border-radius:50%;border:0;background:var(--ink);color:#fff;display:grid;place-items:center;box-shadow:0 5px 0 #06182e}
+.prompt .big:active{transform:translateY(3px);box-shadow:0 2px 0 #06182e}
+.prompt .big svg{width:32px;height:32px}
+.prompt .txt{flex:1;min-width:180px}
+.prompt .txt b{display:block;font-family:var(--display);font-size:20px}
+.prompt .txt span{color:var(--muted);font-weight:700;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.card{display:flex;flex-direction:column;border:3px solid var(--line);background:#fff;border-radius:18px;padding:8px;text-align:center;font-weight:800;transition:transform .12s,border-color .12s}
+.card .pic{border-radius:12px;overflow:hidden;aspect-ratio:1;background:#eaf4ff}
+.card .pic svg{display:block;width:100%;height:100%}
+.card .nm{padding:8px 4px 4px;font-family:var(--display);font-size:18px;font-weight:500;line-height:1.15}
+.card .zh{font-family:var(--body);font-size:13px;color:var(--muted);font-weight:700;opacity:0}
+.grid.done .zh{opacity:1}
+.grid:not(.done) .card:hover{transform:translateY(-3px);border-color:var(--sky)}
+.card.right{border-color:var(--ok);background:#effaf5}
+.card.wrong{border-color:var(--bad);background:#fff1ef;animation:shake2 .3s}
+@keyframes shake2{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.grid.done .card{pointer-events:none}
+.grid.done .card:not(.right):not(.wrong){opacity:.55}
+</style>
+<style>
+/* Feedback and result */
+.fb{margin-top:14px;border-radius:18px;padding:14px 16px;border:2px solid var(--line);background:#f7fbff;display:grid;gap:8px}
+.fb.ok{border-color:#9ad9bd;background:#effaf5}
+.fb.no{border-color:#f0b4ad;background:#fff4f2}
+.fb h3{font-size:22px;display:flex;align-items:center;gap:8px}
+.fb.ok h3{color:var(--ok)} .fb.no h3{color:var(--bad)}
+.fb p{margin:0}
+.fb .sent{font-size:19px;font-weight:700}
+.fb mark{background:#ffe27a;color:var(--ink);border-radius:5px;padding:0 4px;font-weight:800}
+.fb .kw{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-weight:800;font-size:15px}
+.fb .kw span.chip{background:var(--ink);color:#fff;border-radius:99px;padding:2px 12px}
+.fb .why{color:var(--ink)}
+.fb .row{display:flex;gap:12px;align-items:center}
+.fb .row .pic{width:84px;flex:none;border-radius:14px;overflow:hidden;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.fb .row .pic svg{display:block;width:100%}
+.fb .next{justify-self:end;margin-top:4px}
+.result{display:grid;gap:14px;justify-items:start}
+.result .big{font-family:var(--display);font-size:clamp(44px,10vw,72px);line-height:1;color:var(--ok)}
+.result ul{margin:0;padding:0;list-style:none;display:grid;gap:8px;width:100%}
+.result li{display:flex;align-items:center;gap:12px;background:#f7fbff;border:2px solid var(--line);border-radius:14px;padding:8px 12px}
+.result li .pic{width:48px;flex:none;border-radius:10px;overflow:hidden}
+.result li .pic svg{display:block;width:100%}
+.result .btns{display:flex;flex-wrap:wrap;gap:10px}
+.who{margin:0;background:#f1f8ff;border:2px solid var(--line);border-radius:14px;padding:8px 14px;font-size:16px}
+.note{margin:14px 2px 0;color:var(--muted);font-size:14px;font-weight:700}
+</style>
+<style>
+.me{flex-basis:100%;display:flex;justify-content:flex-end;font-weight:800;font-size:15px}
+.me:empty{display:none}
+.mebadge{display:flex;align-items:center;gap:8px;background:#fff;border:2px solid var(--line);border-radius:99px;padding:4px 6px 4px 14px}
+.link{background:none;border:0;color:var(--muted);text-decoration:underline;font-weight:800;font-size:14px;padding:4px 8px}
+.tab.t{margin-left:auto;border-style:dashed}
+.login{display:grid;gap:14px;max-width:440px}
+.login label{display:grid;gap:4px;font-weight:800;font-size:15px}
+.login input{font:inherit;font-size:17px;padding:11px 14px;border:2px solid var(--line);border-radius:12px;background:#f7fbff;color:var(--ink)}
+.login input:focus{outline:3px solid var(--sun);border-color:var(--sun)}
+.login .small{margin:0;color:var(--muted);font-size:14px;font-weight:700}
+.login .btn{justify-self:start}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.tools select{font:inherit;font-weight:800;padding:8px 12px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:18px}
+.tile{background:#f1f8ff;border:2px solid var(--line);border-radius:16px;padding:10px 14px}
+.tile b{display:block;font-family:var(--display);font-size:30px;line-height:1.1}
+.tile span{font-size:14px;font-weight:700;color:var(--muted)}
+.dash h3{font-size:22px;margin:20px 0 10px}
+.tscroll{overflow-x:auto;border:2px solid var(--line);border-radius:14px}
+table.tb{border-collapse:collapse;width:100%;min-width:640px;font-size:15px}
+.tb th,.tb td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+.tb th{background:#eaf4ff;font-weight:800;font-size:14px}
+.tb tr:last-child td{border-bottom:0}
+.tb td.n{font-variant-numeric:tabular-nums}
+.qlist{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.qitem{border:2px solid var(--line);border-radius:14px;padding:10px 14px;background:#fff;display:grid;gap:6px}
+.qitem .top2{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-weight:800}
+.qitem .rate{color:var(--bad)}
+.qitem .s{font-size:17px;font-weight:700}
+.qitem mark{background:#ffe27a;border-radius:5px;padding:0 4px}
+.qitem small{color:var(--muted);font-weight:700;font-size:14px}
+.qitem details summary{cursor:pointer;font-weight:800;font-size:14px;color:var(--muted)}
+.deny{background:#fff4f2;border:2px solid #f0b4ad;border-radius:14px;padding:14px;font-weight:700}
+</style>
+<p class="note" id="note"></p>
+
+
+</div>
+
+<script>
+/* ---------- Illustrations: one flat scene per job ---------- */
+const SK={a:"#f2c9a5",b:"#d8a07a",c:"#8d5a3b",d:"#ffdcbf"};
+function person(o){
+  const sk=o.skin||SK.a, hc=o.hairc||"#3a2a20";
+  const hair={
+    short:`<path d="M72 120 Q68 90 100 91 Q132 90 128 120 Q119 103 100 104 Q81 103 72 120Z" fill="${hc}"/>`,
+    long:`<path d="M72 118 Q70 90 100 91 Q130 90 128 118 Q118 102 100 103 Q82 102 72 118Z" fill="${hc}"/>`,
+    bun:`<path d="M72 120 Q68 90 100 91 Q132 90 128 120 Q119 103 100 104 Q81 103 72 120Z" fill="${hc}"/><circle cx="100" cy="84" r="11" fill="${hc}"/>`,
+    spiky:`<path d="M71 118 L72 92 L82 100 L88 82 L97 98 L106 80 L112 98 L123 86 L126 104 L129 118 Q118 104 100 105 Q82 104 71 118Z" fill="${hc}"/>`,
+    none:`<path d="M75 108 Q100 96 125 108" stroke="${hc}" stroke-width="3" fill="none" opacity=".25"/>`
+  }[o.hair||"short"];
+  const back=o.hair==="long"?`<path d="M70 120 Q64 88 100 89 Q136 88 130 120 L136 168 Q100 180 64 168Z" fill="${hc}"/>`:"";
+  return `${o.back||""}
+  <path d="M34 210 Q36 154 100 148 Q164 154 166 210Z" fill="${o.top||"#4c7cc9"}"/>
+  ${o.collar||""}
+  <rect x="90" y="138" width="20" height="18" rx="7" fill="${sk}"/>
+  ${back}
+  <ellipse cx="73" cy="125" rx="4.5" ry="6.5" fill="${sk}"/><ellipse cx="127" cy="125" rx="4.5" ry="6.5" fill="${sk}"/>
+  <circle cx="100" cy="122" r="28" fill="${sk}"/>
+  <circle cx="90" cy="121" r="2.8" fill="#26211f"/><circle cx="110" cy="121" r="2.8" fill="#26211f"/>
+  <circle cx="84" cy="130" r="4.5" fill="#ff9d8f" opacity=".45"/><circle cx="116" cy="130" r="4.5" fill="#ff9d8f" opacity=".45"/>
+  <path d="M92 133 Q100 141 108 133" stroke="#8a3b2e" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+  ${hair}${o.front||""}`;
+}
+const scene=(c1,c2,inner)=>`<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img"><rect width="200" height="200" fill="${c1}"/><circle cx="150" cy="40" r="90" fill="${c2}" opacity=".55"/><circle cx="20" cy="190" r="60" fill="${c2}" opacity=".35"/>${inner}</svg>`;
+const glasses=`<g fill="#fff3" stroke="#222" stroke-width="2.4"><circle cx="90" cy="121" r="9"/><circle cx="110" cy="121" r="9"/><path d="M99 121h2"/></g>`;
+const ART={
+teacher:()=>scene("#bfe0ff","#e9f5ff",person({top:"#2f6fb5",skin:SK.b,hairc:"#2a1d16",hair:"short",
+  back:`<rect x="14" y="20" width="172" height="86" rx="6" fill="#7a4f2b"/><rect x="20" y="26" width="160" height="74" rx="3" fill="#2f5a45"/><g fill="#fff" font-family="Fredoka,Arial" font-size="20" opacity=".9"><text x="30" y="52">A B C</text><text x="30" y="84">1 + 2 = 3</text></g><path d="M118 60 q10-14 20 0 t20 0" stroke="#fff" stroke-width="3" fill="none" opacity=".8"/>`,
+  collar:`<path d="M86 150 L100 168 L114 150Z" fill="#fff"/><path d="M100 168 L96 200 L104 200Z" fill="#c2403a"/>`,
+  front:glasses+`<line x1="150" y1="196" x2="186" y2="96" stroke="#a8743a" stroke-width="5" stroke-linecap="round"/><circle cx="149" cy="190" r="9" fill="${SK.b}"/>`})),
+flight:()=>scene("#cfe7fb","#fff",person({top:"#fbfbfb",skin:SK.a,hairc:"#1e1816",hair:"bun",
+  back:`<rect x="12" y="34" width="34" height="50" rx="17" fill="#8ac7f3" stroke="#fff" stroke-width="5"/><rect x="154" y="34" width="34" height="50" rx="17" fill="#8ac7f3" stroke="#fff" stroke-width="5"/><rect x="0" y="108" width="200" height="92" fill="#dfe8f2"/>`,
+  collar:`<path d="M80 152 Q100 172 120 152 L112 186 L88 186Z" fill="#d93a3a"/><path d="M86 150 L100 164 L114 150" fill="none" stroke="#e5e5e5" stroke-width="3"/>`,
+  front:`<path d="M72 98 Q100 70 128 98 Q112 90 100 90 Q88 90 72 98Z" fill="#2c3f77"/><path d="M130 190 q22 -4 44 0" stroke="#bbb" stroke-width="3" fill="none"/><ellipse cx="152" cy="190" rx="30" ry="6" fill="#c9ccd1"/><path d="M142 188 l4-30 h18 l4 30Z" fill="#cfeaff" stroke="#8ab" stroke-width="2"/><rect x="142" y="170" width="26" height="14" fill="#f3a53c" opacity=".7"/>`})),
+architect:()=>scene("#f3e6cf","#fff6e0",person({top:"#d9e2ee",skin:SK.a,hairc:"#4a3426",hair:"short",
+  back:`<g fill="#c9b894"><rect x="14" y="70" width="26" height="80"/><rect x="44" y="40" width="30" height="110"/><rect x="152" y="54" width="32" height="96"/><rect x="124" y="84" width="24" height="66"/></g><g fill="#f5eedd" opacity=".9">${Array.from({length:6},(_,i)=>`<rect x="49" y="${48+i*16}" width="8" height="8"/><rect x="62" y="${48+i*16}" width="8" height="8"/>`).join("")}</g>`,
+  collar:`<path d="M84 150 L100 172 L116 150Z" fill="#fff"/>`,
+  front:glasses+`<g transform="rotate(-24 150 168)"><rect x="124" y="156" width="70" height="22" rx="11" fill="#3b7fc4"/><rect x="124" y="156" width="10" height="22" rx="5" fill="#2a5d94"/><path d="M146 162h40M146 170h40" stroke="#fff" stroke-width="1.5" opacity=".7"/></g><circle cx="140" cy="182" r="9" fill="${SK.a}"/>`})),
+mechanic:()=>scene("#d6dde6","#f6f8fb",person({top:"#2b5db3",skin:SK.c,hairc:"#201815",hair:"short",
+  back:`<rect x="0" y="120" width="200" height="80" fill="#9aa6b5"/><circle cx="162" cy="86" r="34" fill="#2b2f36"/><circle cx="162" cy="86" r="17" fill="#c7cdd6"/><circle cx="162" cy="86" r="5" fill="#2b2f36"/><rect x="14" y="40" width="46" height="56" rx="4" fill="#c63d2f"/><rect x="20" y="48" width="34" height="8" fill="#fff6"/><rect x="20" y="62" width="34" height="8" fill="#fff6"/>`,
+  collar:`<path d="M86 150 L100 164 L114 150" fill="#f0c53c"/><rect x="70" y="176" width="22" height="30" rx="4" fill="#f0c53c" opacity=".0"/>`,
+  front:`<path d="M72 106 Q100 80 128 106 L128 111 Q100 100 72 111Z" fill="#c63d2f"/><path d="M118 110 h26 q4 0 4 4 h-34Z" fill="#c63d2f"/><path d="M84 138 q4 3 9 0" stroke="#222" stroke-width="3" opacity=".25" fill="none"/><rect x="140" y="176" width="10" height="36" rx="4" transform="rotate(-35 145 190)" fill="#aab3be" stroke="#7b8592" stroke-width="2"/><circle cx="153" cy="170" r="12" fill="none" stroke="#aab3be" stroke-width="8"/><circle cx="132" cy="196" r="9" fill="${SK.c}"/>`})),
+bookseller:()=>scene("#f6dcc0","#fff1dc",person({top:"#f2b94a",skin:SK.a,hairc:"#8c4a22",hair:"long",
+  back:`<rect x="0" y="20" width="200" height="130" fill="#7c4a28"/>${[30,70,110].map(y=>`<rect x="0" y="${y+30}" width="200" height="5" fill="#5b3318"/>`).join("")}${(()=>{const cs=["#c63d2f","#2f6fb5","#3a8c5a","#f0c53c","#7b4aa0","#e07a2f"];let s="";[0,1,2].forEach(r=>{let x=6;for(let i=0;i<14;i++){const w=8+((i*7+r*3)%7),h=22+((i*5+r*4)%9);s+=`<rect x="${x}" y="${20+r*40+30-h}" width="${w}" height="${h}" fill="${cs[(i+r)%6]}"/>`;x+=w+3}});return s})()}`,
+  collar:`<path d="M86 150 L100 170 L114 150Z" fill="#fff"/><circle cx="100" cy="182" r="3" fill="#8c4a22"/><circle cx="100" cy="196" r="3" fill="#8c4a22"/>`,
+  front:`<g transform="rotate(-12 150 176)"><rect x="128" y="152" width="48" height="38" rx="3" fill="#2f6fb5"/><rect x="132" y="156" width="40" height="30" fill="#fff"/><path d="M136 164h32M136 171h32M136 178h22" stroke="#9db" stroke-width="2"/></g><circle cx="128" cy="190" r="9" fill="${SK.a}"/>`})),
+hairdresser:()=>scene("#e8d6f5","#faf1ff",person({top:"#23232b",skin:SK.d,hairc:"#e3b64a",hair:"spiky",
+  back:`<ellipse cx="100" cy="100" rx="78" ry="92" fill="#cfe7f3" stroke="#a678c9" stroke-width="6"/><path d="M42 60 L70 28" stroke="#fff" stroke-width="6" opacity=".7" stroke-linecap="round"/>`,
+  collar:`<circle cx="100" cy="162" r="3.2" fill="#e3b64a"/><path d="M82 156 Q100 176 118 156" stroke="#e3b64a" stroke-width="3" fill="none"/>`,
+  front:`<g stroke="#c9ccd1" stroke-width="4" stroke-linecap="round"><path d="M140 186 L170 150"/><path d="M146 192 L178 160"/></g><circle cx="138" cy="190" r="7" fill="none" stroke="#d6453a" stroke-width="4"/><circle cx="146" cy="196" r="7" fill="none" stroke="#d6453a" stroke-width="4"/><rect x="44" y="176" width="40" height="12" rx="3" fill="#3a3a44"/><path d="M48 176v-6M54 176v-6M60 176v-6M66 176v-6M72 176v-6M78 176v-6" stroke="#3a3a44" stroke-width="2"/>`})),
+baker:()=>scene("#fde3b8","#fff4dc",person({top:"#ffffff",skin:SK.a,hairc:"#6b3d22",hair:"none",
+  back:`<rect x="0" y="130" width="200" height="70" fill="#d8a066"/><g fill="#d98a3a" stroke="#a9611f" stroke-width="3"><ellipse cx="34" cy="96" rx="26" ry="14"/><ellipse cx="166" cy="96" rx="26" ry="14"/></g><g stroke="#f7d9a6" stroke-width="3" stroke-linecap="round"><path d="M22 92 l8 -6M34 92 l8 -6M154 92 l8 -6M166 92 l8 -6"/></g><rect x="6" y="112" width="188" height="6" fill="#8a5a30"/>`,
+  collar:`<circle cx="92" cy="170" r="3" fill="#ccd"/><circle cx="108" cy="170" r="3" fill="#ccd"/><circle cx="92" cy="188" r="3" fill="#ccd"/><circle cx="108" cy="188" r="3" fill="#ccd"/>`,
+  front:`<path d="M74 100 Q70 62 100 66 Q130 62 126 100Z" fill="#fff" stroke="#e4e4e4" stroke-width="2"/><circle cx="82" cy="70" r="16" fill="#fff" stroke="#e4e4e4" stroke-width="2"/><circle cx="118" cy="70" r="16" fill="#fff" stroke="#e4e4e4" stroke-width="2"/><circle cx="100" cy="62" r="18" fill="#fff" stroke="#e4e4e4" stroke-width="2"/><rect x="73" y="96" width="54" height="10" rx="4" fill="#fff" stroke="#e4e4e4" stroke-width="2"/><g transform="rotate(-30 152 176)"><rect x="118" y="166" width="76" height="20" rx="10" fill="#d98a3a" stroke="#a9611f" stroke-width="3"/><path d="M132 170l6 12M148 170l6 12M164 170l6 12" stroke="#f7d9a6" stroke-width="3"/></g><circle cx="128" cy="188" r="9" fill="${SK.a}"/>`})),
+bellhop:()=>scene("#f0e2c2","#fff8e6",person({top:"#b0242f",skin:SK.a,hairc:"#251a14",hair:"short",
+  back:`<rect x="0" y="110" width="200" height="90" fill="#c9a76a" opacity=".5"/><path d="M20 190 V80 Q20 56 44 56" fill="none" stroke="#d9a62c" stroke-width="6"/><path d="M180 190 V80 Q180 56 156 56" fill="none" stroke="#d9a62c" stroke-width="6"/><rect x="132" y="150" width="46" height="32" rx="5" fill="#2f6fb5"/><rect x="146" y="144" width="18" height="8" rx="3" fill="none" stroke="#1c4478" stroke-width="3"/><rect x="24" y="158" width="40" height="26" rx="5" fill="#7a4f2b"/><rect x="40" y="152" width="14" height="8" rx="3" fill="none" stroke="#4a2f19" stroke-width="3"/>`,
+  collar:`<g fill="#f0c53c"><circle cx="86" cy="170" r="4"/><circle cx="114" cy="170" r="4"/><circle cx="86" cy="190" r="4"/><circle cx="114" cy="190" r="4"/></g><path d="M80 152 L100 160 L120 152" stroke="#f0c53c" stroke-width="3" fill="none"/>`,
+  front:`<rect x="72" y="88" width="56" height="16" rx="6" fill="#b0242f"/><rect x="72" y="100" width="56" height="5" fill="#f0c53c"/><path d="M76 104 Q100 112 124 104" fill="#7b1520" opacity=".0"/>`})),
+server:()=>scene("#f7d4c4","#ffe9df",person({top:"#ffffff",skin:SK.b,hairc:"#1f1612",hair:"short",
+  back:`<g stroke="#8a5a30" stroke-width="3"><path d="M40 0 V28M160 0 V28"/></g><path d="M20 30 Q40 60 60 30Z" fill="#f0b04a"/><path d="M140 30 Q160 60 180 30Z" fill="#f0b04a"/><rect x="0" y="150" width="200" height="50" fill="#a5421f" opacity=".6"/>`,
+  collar:`<path d="M60 160 L100 190 L140 160 L150 210 L50 210Z" fill="#22252d"/><path d="M92 152 L108 152 L100 160Z" fill="#c63d2f"/><path d="M92 152 L84 148 L84 160Z M108 152 L116 148 L116 160Z" fill="#c63d2f"/>`,
+  front:`<ellipse cx="156" cy="130" rx="38" ry="6" fill="#cfd4da" stroke="#9aa1aa" stroke-width="2"/><path d="M122 130 Q156 78 190 130Z" fill="#e7eaee" stroke="#9aa1aa" stroke-width="2"/><circle cx="156" cy="84" r="5" fill="#9aa1aa"/><path d="M148 170 L156 136" stroke="${SK.b}" stroke-width="12" stroke-linecap="round"/>`})),
+reporter:()=>scene("#cfd9ee","#eef2fb",person({top:"#2a2f3d",skin:SK.a,hairc:"#c78a3a",hair:"long",
+  back:`<g fill="#7f90b5"><rect x="10" y="60" width="26" height="100"/><rect x="40" y="36" width="34" height="124"/><rect x="132" y="48" width="28" height="112"/><rect x="164" y="76" width="30" height="84"/></g><g fill="#ffe9a6">${[70,90,110].map(y=>`<rect x="46" y="${y}" width="6" height="8"/><rect x="58" y="${y}" width="6" height="8"/><rect x="138" y="${y-10}" width="6" height="8"/>`).join("")}</g>`,
+  collar:`<path d="M84 150 L100 172 L116 150Z" fill="#fff"/><path d="M100 172 L90 200 L110 200Z" fill="#d93a3a" opacity=".0"/>`,
+  front:`<rect x="136" y="144" width="12" height="46" rx="5" fill="#222" transform="rotate(14 142 166)"/><circle cx="152" cy="138" r="14" fill="#d93a3a"/><circle cx="152" cy="138" r="14" fill="none" stroke="#fff" stroke-width="2" opacity=".5"/><rect x="144" y="160" width="40" height="16" rx="3" fill="#fff" stroke="#d93a3a" stroke-width="2"/><text x="164" y="172" text-anchor="middle" font-family="Fredoka,Arial" font-size="12" fill="#d93a3a">NEWS</text><circle cx="140" cy="192" r="8" fill="${SK.a}"/>`})),
+chauffeur:()=>scene("#c9ced8","#eef0f4",person({top:"#16181d",skin:SK.c,hairc:"#15110f",hair:"short",
+  back:`<rect x="0" y="130" width="200" height="70" fill="#2a2d35"/><rect x="14" y="30" width="172" height="76" rx="10" fill="#9cc3e6" opacity=".7"/><path d="M0 120 H200" stroke="#444" stroke-width="4"/>`,
+  collar:`<path d="M84 150 L100 176 L116 150Z" fill="#fff"/><path d="M96 160 L104 160 L106 200 L94 200Z" fill="#b8323a"/>`,
+  front:`<path d="M70 102 Q100 72 130 102 L132 108 L68 108Z" fill="#16181d"/><rect x="66" y="104" width="68" height="7" rx="3" fill="#0b0c0f"/><path d="M96 90 l8 0 l-4 6Z" fill="#f0c53c"/><circle cx="100" cy="192" r="40" fill="none" stroke="#3a3d46" stroke-width="9"/><path d="M60 192 H140 M100 192 V232" stroke="#3a3d46" stroke-width="8"/><circle cx="100" cy="192" r="10" fill="#c7cbd3"/>`})),
+assistant:()=>scene("#d7ecde","#f1faf4",person({top:"#6a4aa8",skin:SK.b,hairc:"#1c1410",hair:"bun",
+  back:`<rect x="14" y="30" width="62" height="48" rx="5" fill="#fff" stroke="#9db" stroke-width="3"/><rect x="14" y="30" width="62" height="14" fill="#d6453a"/><g fill="#8aa" opacity=".7">${[0,1,2].map(r=>[0,1,2,3].map(c=>`<rect x="${20+c*14}" y="${50+r*9}" width="9" height="5"/>`).join("")).join("")}</g><rect x="118" y="46" width="68" height="46" rx="5" fill="#2a3340"/><rect x="123" y="51" width="58" height="36" fill="#7fc3e8"/><rect x="144" y="92" width="16" height="12" fill="#2a3340"/>`,
+  collar:`<path d="M84 150 L100 170 L116 150Z" fill="#fff"/>`,
+  front:`<path d="M70 124 Q68 88 100 88 Q132 88 130 124" fill="none" stroke="#2b2b31" stroke-width="5"/><rect x="62" y="116" width="10" height="20" rx="5" fill="#2b2b31"/><rect x="128" y="116" width="10" height="20" rx="5" fill="#2b2b31"/><path d="M136 136 Q130 146 112 142" stroke="#2b2b31" stroke-width="3" fill="none"/><circle cx="110" cy="142" r="4" fill="#2b2b31"/><rect x="132" y="168" width="40" height="34" rx="4" fill="#fff" stroke="#9db" stroke-width="2"/><path d="M138 178h28M138 186h28M138 194h18" stroke="#6a4aa8" stroke-width="2.5"/>`}))
+};
+const JOBS=[
+ {id:"teacher",en:"teacher",zh:"老師",clue:"classroom, students, lessons"},
+ {id:"flight",en:"flight attendant",zh:"空服員",clue:"airplane, passengers, drinks"},
+ {id:"architect",en:"architect",zh:"建築師",clue:"buildings, blueprints, design"},
+ {id:"mechanic",en:"auto mechanic",zh:"汽車技師",clue:"cars, engines, repair"},
+ {id:"bookseller",en:"bookstore clerk",zh:"書店店員",clue:"books, shelves, bookstore"},
+ {id:"hairdresser",en:"hairdresser",zh:"美髮師",clue:"hair, scissors, customers"},
+ {id:"baker",en:"baker",zh:"烘焙師傅",clue:"bread, oven, bake"},
+ {id:"bellhop",en:"bellhop",zh:"飯店行李員",clue:"hotel, bags, guests"},
+ {id:"server",en:"server",zh:"餐廳服務生",clue:"restaurant, orders, tables"},
+ {id:"reporter",en:"reporter",zh:"記者",clue:"news, stories, interview"},
+ {id:"chauffeur",en:"chauffeur",zh:"私人司機",clue:"drive, boss, car"},
+ {id:"assistant",en:"administrative assistant",zh:"行政助理",clue:"office, phone, schedule"}
+];
+const J=Object.fromEntries(JOBS.map(j=>[j.id,j]));
+const pic=id=>ART[id]();
+
+/* ---------- Questions ---------- */
+const P2=[
+ {job:"baker",s:"I get up very early to bake bread and cakes.",kw:["bake bread","cakes"],zh:"我很早起床烘焙麵包和蛋糕。",note:"bake 是「烘焙」，bread 是麵包，和烤箱、麵包店有關。"},
+ {job:"teacher",s:"I plan lessons and help my students learn English.",kw:["lessons","students"],zh:"我備課並幫助學生學英文。",note:"lessons（課程）和 students（學生）都是在學校教書的線索。"},
+ {job:"flight",s:"I serve drinks and snacks to passengers on long flights.",kw:["passengers","long flights"],zh:"我在長途航班上為乘客送飲料和點心。",note:"passengers 是搭飛機的「乘客」，flights 是「航班」。"},
+ {job:"architect",s:"I design the blueprints for houses and hotels.",kw:["design","blueprints"],zh:"我設計房屋和飯店的藍圖。",note:"blueprint 是建築「藍圖」，design a building 就是建築師的工作。"},
+ {job:"mechanic",s:"I fix engines and change the oil in customers' cars.",kw:["engines","cars"],zh:"我修理引擎，並幫客人的車換機油。",note:"engine（引擎）、oil（機油）、car 都是修車的字。"},
+ {job:"hairdresser",s:"I wash, cut, and style my customers' hair.",kw:["cut","hair"],zh:"我幫客人洗頭、剪髮和做造型。",note:"cut hair 和 style hair 是美髮師每天做的事。"},
+ {job:"bookseller",s:"I put new books on the shelves and help people find a good story.",kw:["books","shelves"],zh:"我把新書上架，並幫人找好看的故事書。",note:"books（書）和 shelves（書架）指向書店。"},
+ {job:"bellhop",s:"I carry guests' suitcases to their rooms at the hotel.",kw:["suitcases","hotel"],zh:"我把客人的行李箱搬到飯店房間。",note:"carry suitcases（搬行李）加上 hotel，就是 bellhop。"},
+ {job:"server",s:"I take orders and bring food to the tables.",kw:["orders","tables"],zh:"我幫客人點餐並把食物送到桌上。",note:"take orders（點餐）和 tables（餐桌）是餐廳服務生的工作。"},
+ {job:"reporter",s:"I write stories for a newspaper and interview famous people.",kw:["write stories","newspaper","interview"],zh:"我替報紙寫報導並訪問名人。",note:"newspaper（報紙）和 interview（訪問）都是記者的線索。"},
+ {job:"chauffeur",s:"I drive my boss to work every day.",kw:["drive","boss"],zh:"我每天開車載老闆上班。",note:"drive my boss（開車載老闆）就是 chauffeur，也就是私人司機。"},
+ {job:"assistant",s:"I schedule appointments, answer the phone, and keep the office organized.",kw:["schedule appointments","answer the phone"],zh:"我安排行程、接電話，並讓辦公室井然有序。",note:"schedule appointments（安排約會）和 answer the phone 是行政助理的日常。"}
+];
+const P3=[
+ {job:"baker",s:"I forgot to set the timer, so the bread burned in the oven.",kw:["bread","oven"],zh:"我忘了設定計時器，所以麵包在烤箱裡烤焦了。",note:"bread 和 oven 是烘焙的關鍵字，麵包烤焦就是烘焙師傅會遇到的麻煩。"},
+ {job:"teacher",s:"Some of my students don't want to study, so my class is very difficult this year.",kw:["students","class"],zh:"有些學生不想念書，所以我今年的班很難帶。",note:"students 和 class 告訴你這是老師的困擾。"},
+ {job:"flight",s:"A passenger is angry because the plane is late, and I have to keep everyone calm.",kw:["passenger","plane"],zh:"有位乘客因為飛機誤點而生氣，我得安撫大家。",note:"passenger（乘客）和 plane（飛機）指向空服員。"},
+ {job:"architect",s:"My partner and I have different ideas about how the new building should look.",kw:["new building","different ideas"],zh:"我和同事對新大樓應該長什麼樣子有不同想法。",note:"討論 new building 的外觀是建築師的設計工作。"},
+ {job:"mechanic",s:"A customer's car still makes a strange noise, and I can't find the problem in the engine.",kw:["car","engine"],zh:"客人的車還是有怪聲，我找不到引擎的問題。",note:"car 和 engine 是修車的線索，找不到故障就是技師的難題。"},
+ {job:"hairdresser",s:"A customer wanted a short haircut, but now she hates it and wants her long hair back.",kw:["customer","haircut"],zh:"客人想剪短髮，但現在很討厭，想要長髮回來。",note:"haircut（剪髮）加上 customer，是美髮師會遇到的麻煩。"},
+ {job:"bookseller",s:"A customer wants a book that our store doesn't have, and the shelf is empty.",kw:["book","store","shelf"],zh:"客人想要的書店裡沒有，書架上也是空的。",note:"book、store、shelf 都跟書店有關。"},
+ {job:"bellhop",s:"A guest's suitcase is missing, and I can't find it anywhere in the lobby.",kw:["guest","suitcase","lobby"],zh:"客人的行李箱不見了，我在大廳到處都找不到。",note:"guest（房客）、suitcase（行李箱）和 lobby（大廳）是飯店行李員的線索。"},
+ {job:"server",s:"I dropped a tray of drinks on a customer's table.",kw:["tray","drinks","table"],zh:"我把一盤飲料打翻在客人的桌上。",note:"tray（托盤）、drinks 和 table 是餐廳服務生的場景。"},
+ {job:"reporter",s:"My deadline is in one hour, and the famous athlete won't answer my questions.",kw:["deadline","athlete"],zh:"一小時後就要交稿，但那位名運動員不肯回答我的問題。",note:"deadline（截稿時間）和訪問名人是記者的壓力。"},
+ {job:"chauffeur",s:"The traffic is terrible, and my boss is going to be late for her meeting.",kw:["traffic","boss"],zh:"交通很糟，我的老闆開會要遲到了。",note:"traffic 加上 my boss，開車的人就是私人司機。"},
+ {job:"assistant",s:"My boss scheduled two meetings at the same time, and I have to fix the calendar.",kw:["meetings","calendar"],zh:"老闆把兩場會議排在同一時間，我得重排行事曆。",note:"meetings 和 calendar 是行政助理要處理的行程問題。"}
+];
+
+/* ---------- Speech ---------- */
+let voices=[];
+const hasTTS="speechSynthesis" in window;
+if(hasTTS){const lv=()=>{voices=speechSynthesis.getVoices()};lv();speechSynthesis.onvoiceschanged=lv}
+function say(text,rate=.9){
+  if(!hasTTS)return;
+  try{
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text);u.lang="en-US";u.rate=rate;
+    const pick=voices.find(v=>/en[-_]US/i.test(v.lang)&&/(Samantha|Google US|Aria|Jenny|Natural)/i.test(v.name))||voices.find(v=>/en[-_]US/i.test(v.lang));
+    if(pick)u.voice=pick;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+const ICON_SPK=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg>`;
+const CLOUD=`<svg class="shape" viewBox="0 0 174 120" preserveAspectRatio="none"><path d="M40 108 Q8 108 8 80 Q8 56 34 52 Q34 24 66 22 Q86 8 108 24 Q142 18 150 50 Q168 58 166 82 Q164 108 134 108Z" fill="#fff"/><path d="M40 108 Q8 108 8 80 Q8 56 34 52" fill="none" stroke="#dbeeff" stroke-width="3"/></svg>`;
+const PLANE=`<svg viewBox="0 0 220 90" class="plane" aria-hidden="true"><path d="M10 40 Q40 38 70 38 L170 38 Q206 40 212 48 Q206 58 170 58 L70 58 Q36 58 10 40Z" fill="#fff"/><path d="M10 40 Q22 20 34 16 L44 16 Q40 30 46 38Z" fill="#e24a3b"/><path d="M96 56 L56 84 L84 84 L132 58Z" fill="#d7dde6"/><path d="M96 40 L66 8 L92 8 L134 38Z" fill="#e8edf3"/><path d="M178 38 Q196 38 206 46 L178 46Z" fill="#7cc4f2"/><g fill="#7cc4f2"><rect x="120" y="42" width="8" height="7" rx="3"/><rect x="136" y="42" width="8" height="7" rx="3"/><rect x="152" y="42" width="8" height="7" rx="3"/></g><path d="M70 58h110" stroke="#e24a3b" stroke-width="3"/></svg>`;
+
+/* ---------- App ---------- */
+const $=s=>document.querySelector(s);
+const app=$("#app");
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function hi(sentence,kws){
+  let out=esc(sentence);
+  kws.forEach(k=>{const re=new RegExp("("+k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+")","i");out=out.replace(re,"<mark>$1</mark>")});
+  return out;
+}
+const PARTS=[
+ {n:1,title:"聽單字，抓雲朵",intro:"飛機正在天上飛，雲朵會慢慢飄過。聽到職業名稱後，點選畫著正確工作的那朵雲。",en:"Listen to the job title and catch the right cloud.",total:10},
+ {n:2,title:"聽工作內容，選職業",intro:"你會聽到一個人說明自己每天做什麼。找出他的職業。",en:"Listen to what the person does. Choose the job.",total:10},
+ {n:3,title:"聽工作煩惱，選職業",intro:"你會聽到一個工作上的麻煩。想一想，哪個職業最可能遇到這個問題？",en:"Listen to the problem. Who might have it?",total:10}
+];
+let st={part:0,q:[],i:0,score:0,missed:[],answered:false,started:false};
+const best=[0,0,0];
+let view="part",me=null;
+try{me=JSON.parse(localStorage.getItem("jobs_me")||"null")}catch(e){me=null}
+function renderTabs(){
+  $("#tabs").innerHTML=PARTS.map((p,i)=>`<button class="tab" role="tab" aria-selected="${view==="part"&&i===st.part}" data-p="${i}"><b>${p.n}</b>Part ${p.n}${best[i]?` <span class="best">最高 ${best[i]}/${p.total}</span>`:""}</button>`).join("");
+  document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{
+    if(hasTTS)speechSynthesis.cancel();
+    view="part";st={part:+b.dataset.p,q:[],i:0,score:0,missed:[],answered:false,started:false};show();
+  });
+}
+function renderMe(){
+  const el=$("#me");
+  el.innerHTML=me&&view==="part"?`<span class="mebadge"><span>${esc(me.nick)}・${esc(me.cls)}</span><button class="link" id="out">換人登入</button></span>`:"";
+  if(el.firstChild)$("#out").onclick=()=>{me=null;try{localStorage.removeItem("jobs_me")}catch(e){};show()};
+}
+function show(){
+  renderTabs();renderMe();paintStat();
+  if(!me)return renderLogin();
+  showStart();
+}
+function renderLogin(){
+  app.innerHTML=`<form class="login" id="lf"><h2>歡迎！請先登入</h2><p>登入後才能開始練習。結果畫面會顯示你的班級和姓名，可以截圖給老師。</p>
+  <label for="f-cls">班級<input id="f-cls" required maxlength="20" autocomplete="off" placeholder="例如：七年三班"></label>
+  <label for="f-name">姓名<input id="f-name" required maxlength="20" autocomplete="off" placeholder="真實姓名"></label>
+  <label for="f-nick">暱稱<input id="f-nick" required maxlength="20" autocomplete="off" placeholder="排行榜上顯示的名字"></label>
+  <button class="btn" type="submit">登入 Login</button>
+  <p class="small">資料只存在這台裝置的瀏覽器，不會上傳。</p></form>`;
+  $("#lf").onsubmit=e=>{
+    e.preventDefault();
+    const v=id=>$(id).value.trim().replace(/\s+/g," ");
+    me={cls:v("#f-cls"),name:v("#f-name"),nick:v("#f-nick")};
+    try{localStorage.setItem("jobs_me",JSON.stringify(me))}catch(err){}
+    log({t:"login"});
+    show();
+  };
+}
+function showStart(){
+  const p=PARTS[st.part];
+  app.innerHTML=`<div class="start"><h2>Part ${p.n}　${p.title}</h2><p>${p.intro}</p><p class="en">${p.en}</p><button class="btn" id="go">開始練習 Start</button></div>`;
+  $("#go").onclick=begin;
+}
+function begin(){
+  const p=PARTS[st.part];
+  if(st.part===0)st.q=shuffle(JOBS).slice(0,p.total).map(j=>({job:j.id}));
+  else st.q=shuffle(st.part===1?P2:P3).slice(0,p.total);
+  st.i=0;st.score=0;st.missed=[];st.started=true;
+  log({t:"start",part:st.part+1});
+  nextQ();
+}
+function hud(){
+  const p=PARTS[st.part];
+  return `<div class="hud"><span>第 ${st.i+1} / ${p.total} 題</span><div class="bar"><i style="width:${st.i/p.total*100}%"></i></div><span class="score">答對 ${st.score}</span></div>`;
+}
+function options(q){
+  const others=shuffle(JOBS.filter(j=>j.id!==q.job)).slice(0,3);
+  return shuffle([J[q.job],...others]);
+}
+function nextQ(){
+  const p=PARTS[st.part];
+  if(st.i>=p.total)return finish();
+  st.answered=false;
+  const q=st.q[st.i];q.opts=options(q);
+  if(st.part===0)renderCloudQ(q);else renderCardQ(q);
+}
+/* Part 1 */
+function renderCloudQ(q){
+  const lanes=shuffle([12,122,232,342]);
+  const durs=shuffle([26,30,34,28]);
+  const delays=[-3,-9,-15,-20];
+  const stage=`<div class="stage" id="stage"><div class="speedlines" aria-hidden="true">${Array.from({length:12},(_,i)=>`<i style="top:${(i*37+13)%100}%;left:${(i*53)%100}%;width:${50+(i*13)%70}px;animation-delay:${-(i%5)*0.6}s"></i>`).join("")}</div>${PLANE}${q.opts.map((o,k)=>`<button class="cloud" data-id="${o.id}" aria-label="Cloud ${k+1}" style="top:${lanes[k]}px;--dur:${durs[k]}s;--delay:${delays[k]}s;--sx:${[6,28,52,74][k]}%"><span class="pic">${pic(o.id)}</span>${CLOUD}<span class="lbl">${o.en}</span></button>`).join("")}</div>`;
+  app.innerHTML=hud()+`<div class="controls"><button class="btn speak" id="rep">${ICON_SPK}聽單字</button><button class="btn ghost speak" id="slow">${ICON_SPK}慢速</button><span class="hint">聽到職業後，點選對的雲朵</span></div>`+stage+`<div id="fbbox"></div>`;
+  $("#rep").onclick=()=>say(J[q.job].en,.85);
+  $("#slow").onclick=()=>say(J[q.job].en,.55);
+  document.querySelectorAll(".cloud").forEach(c=>c.onclick=()=>answerCloud(c,q));
+  say(J[q.job].en,.85);
+}
+function answerCloud(el,q){
+  if(st.answered)return;st.answered=true;
+  const stage=$("#stage"),ok=el.dataset.id===q.job;
+  stage.classList.add("done");
+  const sr=stage.getBoundingClientRect();
+  const lock=c=>{const r=c.getBoundingClientRect();c.style.animation="none";c.style.left=(r.left-sr.left)+"px";c.style.top=(r.top-sr.top)+"px"};
+  document.querySelectorAll(".cloud").forEach(lock);
+  const right=document.querySelector(`.cloud[data-id="${q.job}"]`);
+  if(ok){
+    const pl=stage.querySelector(".plane").getBoundingClientRect();
+    void el.offsetWidth;
+    el.classList.add("right","caught");
+    el.style.left=(pl.left-sr.left+pl.width*.3)+"px";el.style.top=(pl.top-sr.top-10)+"px";
+    const sp=document.createElement("div");sp.className="sparkle";
+    sp.style.left=(pl.left-sr.left+pl.width*.4)+"px";sp.style.top=(pl.top-sr.top-8)+"px";
+    sp.innerHTML=`<svg viewBox="0 0 60 60"><path d="M30 2 L36 24 L58 30 L36 36 L30 58 L24 36 L2 30 L24 24Z" fill="#ffb703"/></svg>`;
+    stage.appendChild(sp);setTimeout(()=>sp.remove(),900);
+    st.score++;
+  }else{
+    el.classList.add("wrong");right.classList.add("right");
+    st.missed.push({job:q.job,picked:el.dataset.id,q});
+  }
+  log({t:"answer",part:1,qk:"p1:"+q.job,job:q.job,picked:el.dataset.id,ok});
+  const j=J[q.job],w=J[el.dataset.id];
+  $("#fbbox").innerHTML=`<div class="fb ${ok?"ok":"no"}"><h3>${ok?"答對了 Correct!":"再看看 Not quite"}</h3><div class="row"><div class="pic">${pic(q.job)}</div><div><p class="sent"><mark>${j.en}</mark>　${j.zh}</p><p class="why">看圖線索：${j.clue}</p>${ok?"":`<p class="why">你選的是 ${w.en}（${w.zh}）。</p>`}</div></div><button class="btn next" id="nx">${st.i+1>=PARTS[0].total?"看結果":"下一題 Next"}</button></div>`;
+  fbDone();
+}
+/* Parts 2 & 3 */
+function renderCardQ(q){
+  const cards=q.opts.map(o=>`<button class="card" data-id="${o.id}"><span class="pic">${pic(o.id)}</span><span class="nm">${o.en}</span><span class="zh">${o.zh}</span></button>`).join("");
+  app.innerHTML=hud()+`<div class="prompt"><button class="big" id="rep" aria-label="播放">${ICON_SPK}</button><div class="txt"><b>${st.part===1?"What does this person do?":"Who has this problem?"}</b><span>${st.part===1?"聽一次句子，選出這個人的職業":"聽一次句子，選出最可能遇到這個問題的人"}</span></div><button class="btn ghost" id="slow">慢速播放</button></div><div class="grid" id="grid">${cards}</div><div id="fbbox"></div>`;
+  $("#rep").onclick=()=>say(q.s,.9);
+  $("#slow").onclick=()=>say(q.s,.6);
+  document.querySelectorAll(".card").forEach(c=>c.onclick=()=>answerCard(c,q));
+  say(q.s,.9);
+}
+function answerCard(el,q){
+  if(st.answered)return;st.answered=true;
+  const ok=el.dataset.id===q.job;
+  $("#grid").classList.add("done");
+  document.querySelector(`.card[data-id="${q.job}"]`).classList.add("right");
+  if(ok)st.score++;else{el.classList.add("wrong");st.missed.push({job:q.job,picked:el.dataset.id,q})}
+  log({t:"answer",part:st.part+1,qk:"p"+(st.part+1)+":"+q.job,job:q.job,picked:el.dataset.id,ok});
+  const j=J[q.job],w=J[el.dataset.id];
+  const lead=ok?"":`<p class="why">你選的是 <b>${w.en}</b>（${w.zh}），正確答案是 <b>${j.en}</b>（${j.zh}）。</p>`;
+  $("#fbbox").innerHTML=`<div class="fb ${ok?"ok":"no"}"><h3>${ok?"答對了 Correct!":"再看看 Not quite"}</h3>${lead}<p class="sent">${hi(q.s,q.kw)}</p><p class="why">${q.zh}</p><div class="kw">關鍵字：${q.kw.map(k=>`<span class="chip">${k}</span>`).join("")}</div><p class="why">${q.note}</p><button class="btn next" id="nx">${st.i+1>=PARTS[st.part].total?"看結果":"下一題 Next"}</button></div>`;
+  fbDone();
+}
+function fbDone(){
+  $("#nx").onclick=()=>{st.i++;nextQ()};
+  const bar=document.querySelector(".bar i");if(bar)bar.style.width=(st.i+1)/PARTS[st.part].total*100+"%";
+  $("#nx").scrollIntoView({block:"nearest",behavior:"smooth"});
+}
+function finish(){
+  const p=PARTS[st.part];
+  if(st.score>best[st.part])best[st.part]=st.score;
+  log({t:"finish",part:st.part+1,score:st.score,total:p.total});
+  renderTabs();
+  const msg=st.score===p.total?"全對！太厲害了":st.score>=p.total*.7?"很棒，再練一次就更穩":"多聽幾次，關鍵字會越來越熟";
+  const miss=st.missed.map(m=>{const j=J[m.job];return `<li><span class="pic">${pic(m.job)}</span><div><b>${j.en}</b> ${j.zh}<br><small>${st.part===0?j.clue:hi(m.q.s,m.q.kw)}</small></div></li>`}).join("");
+  const who=me?`<p class="who"><b>${esc(me.cls)}　${esc(me.name)}（${esc(me.nick)}）</b><br>${new Date().toLocaleString("zh-TW",{timeZone:"Asia/Taipei",hour12:false,year:"numeric",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}</p>`:"";
+  app.innerHTML=`<div class="result"><h2>Part ${p.n} 完成</h2>${who}<div class="big">${st.score} / ${p.total}</div><p>${msg}</p>${miss?`<h3>這幾題要再複習</h3><ul>${miss}</ul>`:""}<div class="btns"><button class="btn" id="again">再玩一次</button>${st.part<2?`<button class="btn ghost" id="nextp">前往 Part ${p.n+1}</button>`:""}</div></div>`;
+  $("#again").onclick=begin;
+  if($("#nextp"))$("#nextp").onclick=()=>{st={part:st.part+1,q:[],i:0,score:0,missed:[],answered:false,started:false};show()};
+}
+$("#note").textContent=hasTTS?"音檔由瀏覽器的語音朗讀功能產生。聲音太小或沒有聲音時，請確認裝置未靜音。":"這個瀏覽器不支援語音朗讀，請改用 Chrome、Edge 或 Safari 開啟。";
+
+function log(){}
+function paintStat(){}
+
+show();
+</script>
+</body>
+</html>
